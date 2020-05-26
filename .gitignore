@@ -1,0 +1,111 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller
+#  Usually these files are written by a python script from a template
+#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*,cover
+.hypothesis/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff:
+*.log
+
+# Sphinx documentation
+docs/_build/
+
+# PyBuilder
+target/
+
+#Ipython Notebook
+.ipynb_checkpoints
+/.idea/
+/ListWebTemplate/
+/TEMPLATE/
+/phantomjs.exe
+/loginInfo.py
+/ListWebTemplate.wbs
+/FacebookBot.py
+/writehtml.py
+
+/Test.py
+/test.html
+*.jpg
+/botWeb/
+/Build2.py
+/RefreshExternalS.py
+/SpamBot.pyw
+/TextUtils.py
+/BUILD.bat
+/Run.py
+/TestFile.py
+/icon.ico
+/wins32.png
+/JanisGiveawaybot.py
+/screen/
+/juan.txt
+/JuanSim.py
+/RunJuanSim
+/Test.png
+/GetJanisPost
+/GetJanisPosts.py
+/GetJuanPost
+/GetJuanPosts.py
+/GetQuejas
+/GetQuejas.py
+/SimulateJanis
+/SimulateJanis.py
+/SimulateQuejas
+/SimulateQuejas.py
+/SimulateUser
+/SimulateUser.py
+/janis.txt
+/quejas.txt
+/otakuRol.txt
+/AutoformatFacebookBot.bat
+/GetOtakuRol.py
+/SimulateOtako.py
+/downloadAllFromPage.py
+/ALBUMDEBUG.png
+/Debug.png
