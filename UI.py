@@ -1,12 +1,44 @@
 import tkinter as tk
-from tkinter import filedialog
 from tkinter import ttk
 
-root = tk.Tk()
-# Code to add widgets will go here...
+from CommentPage import *
+from MassComment import *
+from StartPage import *
+import pages_constant
 
-label = tk.Label(root, text="Hello World!") # Create a text label
-label.pack(padx=20, pady=20) # Pack it into the window
+LARGE_FONT = ("Verdana", 12)
 
-root.mainloop()
 
+class App(tk.Tk):
+
+    def __init__(self, *args, **kwargs):
+        tk.Tk.__init__(self, *args, **kwargs)
+        container = tk.Frame(self)
+
+        container.pack(padx=100, pady=100, side="top", fill="both", expand=True)
+
+        container.grid_rowconfigure(0, weight=1)
+        container.grid_columnconfigure(0, weight=1)
+
+        self.frames = {}
+
+        for F in (StartPage, CommentPage, MassComment):
+            page_name = F.__name__
+            frame = F(parent=container, controller=self)
+
+            self.frames[page_name] = frame
+
+            frame.grid(row=0, column=0, sticky="nsew")
+
+        self.show_frame(pages_constant.StartPage)
+
+    def show_frame(self, cont):
+        frame = self.frames[cont]
+        frame.tkraise()
+
+    def close_window(self):
+        self.quit()
+
+
+app = App()
+app.mainloop()
