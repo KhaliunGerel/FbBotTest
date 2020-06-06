@@ -14,7 +14,7 @@ class MassComment(tk.Frame):
         label.pack(padx=20, pady=30)
 
         button_insert = tk.Button(self, text="Select file",
-                                  command=lambda: import_cigar("", ""))
+                                  command=lambda: import_cigar())
         button_insert.pack()
 
         button = tk.Button(self, text="Back to Home",

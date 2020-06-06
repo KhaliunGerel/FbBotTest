@@ -1,14 +1,13 @@
 from tkinter import messagebox
 from tkinter import filedialog
 import pandas as pd
+
+from datetime import datetime
 import xlrd
 
 from Bot.FacebookWebBot import *
 
 bot = FacebookBot()
-
-
-# bot.set_page_load_timeout(1000)
 
 
 # Code to add widgets will go here...
@@ -17,21 +16,132 @@ def helloCallBack():
     messagebox.showinfo("Hello Python", "Hello World")
 
 
-def commentOnSinglePost(email, password, posturl, comment):
-    # postUrl = "https://www.facebook.com/WorldFoodProgramme/photos/a.59121880177/10156987030920178"
+def commentOnSinglePost(email, password, post, comment):
     bot.login(email, password)
-    bot.commentInPost(posturl, comment)
+    bot.commentInPost(post, comment)
     bot.logout()
 
 
-def import_cigar(email, password):
-    # select a file to import
+# Mass comment on page
+
+def import_cigar():
+    print("Comment threat start-->" + datetime.now().strftime("%H:%M:%S"))
     import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
                                                  filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
-    # cigar_file = pd.read_excel(import_filename)  # import file
-    # save_cigar(cigar_file, import_filename)  # save file
-    read_cigar(import_filename, email, password)
-    print("Import successfully!")
+    sheets = getSheets(import_filename)
+    for sheet in sheets:
+        comment_on_post(import_filename, sheet)
+    print("Comment successfully!")
+    print("Comment threat end-->", "1000 comment - " + datetime.now().strftime("%H:%M:%S"))
+
+
+def getSheets(import_filename):
+    xl = pd.ExcelFile(import_filename)
+    return xl.sheet_names
+
+
+# Get username and password from excel
+
+def get_user_and_login(userBot, cigar_file):
+    email = cigar_file["Username"][0]
+    password = cigar_file["Password"][0]
+    userBot.login(email, password)
+
+
+def comment_on_post(filename, sheet):
+    newBot = FacebookBot()
+    cigar_file = pd.read_excel(filename, sheet_name=sheet)
+
+    get_user_and_login(newBot, cigar_file)
+
+    for row in cigar_file.index:
+        url = cigar_file['Url'][row]
+        comment = cigar_file['Comment'][row]
+        newBot.commentInPost(url, comment)
+
+    newBot.closeDriver()
+
+
+# Mass post to page
+
+def post_to_page():
+    print("Post threat start-->" + datetime.now().strftime("%H:%M:%S"))
+    import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
+                                                 filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    newBot = FacebookBot()
+    cigar_file = pd.read_excel(import_filename, sheet_name="Sheet1")
+
+    get_user_and_login(newBot, cigar_file)
+
+    for row in cigar_file.index:
+        url = cigar_file['Url'][row]
+        text = cigar_file['Post'][row]
+
+        newBot.postTextToURL(text, url)
+
+    # newBot.post_image_to_page()
+    newBot.closeDriver()
+    print("Post successfully!")
+    print("Post threat end-->" + datetime.now().strftime("%H:%M:%S"))
+
+
+def post_image_to_page():
+    newBot = FacebookBot()
+    newBot.postImageInGroup("https://mbasic.facebook.com/groups/oneepisodeanime", "text",
+                            "/Users/khaliun/Desktop/Selection/FacebookBot-master/image1.png")
+    print(os.getcwd())
+
+
+# Mass like on page
+
+def like_on_post():
+    print("Like threat start-->" + datetime.now().strftime("%H:%M:%S"))
+    import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
+                                                 filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    sheets = getSheets(import_filename)
+    for sheet in sheets:
+        like_from_sheet(import_filename, sheet)
+    print("Like successfully!")
+    print("Like threat end-->" + datetime.now().strftime("%H:%M:%S"))
+
+
+def like_from_sheet(filename, sheet):
+    newBot = FacebookBot()
+    cigar_file = pd.read_excel(filename, sheet_name=sheet)
+
+    get_user_and_login(newBot, cigar_file)
+
+    for row in cigar_file.index:
+        url = cigar_file['Url'][row]
+        newBot.likeInPost(url)
+
+    newBot.closeDriver()
+
+
+# Mass share
+
+def share_post():
+    print("Share threat start-->" + datetime.now().strftime("%H:%M:%S"))
+    import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
+                                                 filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    sheets = getSheets(import_filename)
+    for sheet in sheets:
+        share_from_sheet(import_filename, sheet)
+    print("Share successfully!")
+    print("Share threat end-->" + datetime.now().strftime("%H:%M:%S"))
+
+
+def share_from_sheet(filename, sheet):
+    newBot = FacebookBot()
+    cigar_file = pd.read_excel(filename, sheet_name=sheet)
+
+    get_user_and_login(newBot, cigar_file)
+
+    for row in cigar_file.index:
+        url = cigar_file['Url'][row]
+        newBot.sharePost(url)
+
+    newBot.closeDriver()
 
 
 def save_cigar(cigar, import_filename):
@@ -43,17 +153,3 @@ def save_cigar(cigar, import_filename):
     except Exception as e:
         cigar_table = cigar  # set cigar table to new file if no master file found
     cigar_table.to_excel(import_filename, index=False)  # save/update master file
-
-
-def read_cigar(filename, email, password):
-    cigar_file = pd.read_excel(filename, sheet_name='Sheet1')
-
-    bot.login(email, password)
-    # print(cigar_file)
-    for row in cigar_file.index:
-        url = cigar_file['Url'][row]
-        comment = cigar_file['Comment'][row]
-
-        bot.commentInPost(url, comment)
-
-    bot.logout()

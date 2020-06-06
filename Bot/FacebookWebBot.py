@@ -8,7 +8,10 @@ import os
 import json
 
 selfProfile = "https://mbasic.facebook.com/profile.php?fref=pb"
-
+vpostCommentContainerXPath = "//div[@class='_3-8w']/div[@class='_55wo _56bf _7g2t']/div[@class='_5sq4']/div[" \
+                             "@class='mfss fcg']/a "
+postShareButtonXPath = "/html/body/div[1]/div/div[2]/div/div[1]/div[2]/div/div[1]/table/tbody/tr/td[4]/a"
+postLikeButtonXPath = "/html/body/div[1]/div/div[2]/div/div[1]/div[2]/div/div[1]/table/tbody/tr/td[1]/a"
 
 def mfacebookToBasic(url):
     """Reformat a url to load mbasic facebook instead of regular facebook, return the same string if
@@ -140,13 +143,26 @@ class FacebookBot(webdriver.PhantomJS):
     def logout(self):
         """Log out from Facebook"""
 
-        url = "https://mbasic.facebook.com/logout.php?h=AffSEUYT5RsM6bkY&t=1446949608&ref_component=mbasic_footer&ref_page=%2Fwap%2Fhome.php&refid=7"
+        url = "https://facebook.com"
+        self.get(url)
         try:
-            self.get(url)
+            drop_element = self.find_element_by_id("userNavigationLabel")
+            drop_element.click()
+            pass_element = self.find_element_by_link_text("Log Out")
+            pass_element.click()
+            print("Logged out")
             return True
         except Exception as e:
             print("Failed to log out ->\n", e)
             return False
+
+    def searchElementByText(self, url, text):
+        self.get(url)
+        # element = self.find_elements_by_class_name("_14ye")
+        # print(element)
+
+    def closeDriver(self):
+        self.close()
 
     def postTextToURL(self, text, url):
         """Post text(str) to url (str), url can be a group, fan page or profile"""
@@ -168,40 +184,6 @@ class FacebookBot(webdriver.PhantomJS):
         url = "https://mbasic.facebook.com/"
         return self.postTextToURL(text, url)
 
-    def newMessageToFriend(
-            self,
-            friendname,
-            message,
-            image1=None,
-            image2=None,
-            image3=None):
-        """Send message(str) to friend name (str), images doesn work in phantomjs"""
-
-        url = "https://mbasic.facebook.com/friends/selector/?return_uri=%2Fmessages%2Fcompose%2F&cancel_uri=https%3A%2F%2Fm.facebook.com%2Fmessages%2F&friends_key=ids&context=select_friend_timeline&refid=11"
-        self.get(url)
-        q = self.find_element_by_name("query")
-        q.send_keys(friendname)
-        q.send_keys(Keys.ENTER)
-        id = self.page_source.split(
-            "/messages/compose/?ids=")[1].split('"><span>')[0].split('"><span>')[0]
-        url = "https://mbasic.facebook.com/messages/compose/?ids=" + id
-        self.get(url)
-        t = self.find_element_by_name("body")
-        t.send_keys(message)
-        t.send_keys(Keys.ENTER)
-        f1 = self.find_element_by_name("file1")
-        f2 = self.find_element_by_name("file2")
-        f3 = self.find_element_by_name("file3")
-        if image1 is not None:
-            f1.send_keys(image1)
-        if image2 is not None:
-            f2.send_keys(image2)
-        if image3 is not None:
-            f3.send_keys(image3)
-        send = self.find_element_by_name("Send")
-        send.send_keys(Keys.ENTER)
-        return True
-
     def getPostInGroup(self, url, deep=2, moreText="Ver más publicaciones"):
         """Get a list of posts (list:Post) in group url(str) iterating deep(int) times in the group
         pass moreText depending of your language, i couldn't find a elegant solution for this"""
@@ -210,7 +192,7 @@ class FacebookBot(webdriver.PhantomJS):
         ids = [4, 5, 6, 7, 9]
         posts = []
         for n in range(deep):
-            #print("Searching, deep ",n)
+            # print("Searching, deep ",n)
             for i in ids:
                 # print(i)
                 post = Post()
@@ -287,225 +269,306 @@ class FacebookBot(webdriver.PhantomJS):
         vp.click()
         return True
 
+    def getType(self):
+        if '/watch/' in self.current_url:
+            return "video"
+        else:
+            return "post"
+
     def commentInPost(self, postUrl, text):
         """Comment a text(str) in a post(str)"""
         try:
             self.get(postUrl)
+            post_type = self.getType()
+            if post_type == "video":
+                container = self.find_element_by_id("mobile_injected_video_feed_pagelet")
+                a = container.find_element_by_xpath(vpostCommentContainerXPath)
+                a.click()
             tb = self.find_element_by_name("comment_text")
             tb.send_keys(text)
             tb.send_keys(Keys.ENTER)
-            return "Commented"
+            return True
         except Exception as e:
             print("Can't comment in ", postUrl, "\n->", e)
 
-    def getGroupMembers(self, url, deep=3, start=0):
-        """Return a list of members of a group(url) as a list:Person iterat deep(int) times"""
-
-        seeMembersUrl = url + "?view=members&amp;refid=18"
-        groupId = url.split("groups/")[1]
-        step = 28
-        r = "https://mbasic.facebook.com/browse/group/members/?id=$GROUPID$&start=$n$"
-        rg = r.replace("$GROUPID$", groupId)
-        members = []
-        for d in range(start, start + deep):
-            url = rg.replace("$n$", str(d * 30))
-            self.get(url)
-            # print(self.current_url)
-            p = self.find_elements_by_class_name("p")  # BK cada profile
-            for b in p:
-                person = Person()
-                h3 = b.find_elements_by_tag_name("h3")
-                person.name = h3[0].text
-                person.profileLink = h3[0].find_element_by_tag_name(
-                    "a").get_attribute('href')
-                try:
-                    person.addLink = b.find_elements_by_tag_name(
-                        "a")[1].get_attribute('href')  # puede haber error
-                except Exception:
-                    # print("No Addlink")
-                    pass
-                members.append(person)
-                # more = self.find_element_by_id("m_more_item").find_element_by_tag_name("a").get_attribute('href')
-                # self.get(more)
-                # print(more)
-        # print(len(members))
-        return members
-
-    def sendFriendRequest(self, url):
-        """Send a friend request to a profile(str)"""
-        self.get(url)
+    def likeInPost(self, postUrl):
+        """Comment a text(str) in a post(str)"""
         try:
-            bz = self.find_element_by_class_name("bz")
-            l = bz.get_attribute('href')
-            self.get(l)
+            self.get(postUrl)
+            post_type = self.getType()
+            if post_type == "video":
+                container = self.find_element_by_id("mobile_injected_video_feed_pagelet")
+                tb = container.find_element_by_xpath(vpostCommentContainerXPath)
+                tb.click()
+
+            tb = self.find_element_by_xpath(postLikeButtonXPath)
+            tb.click()
             return True
-        except Exception:
-            # print("Can't add friend")
-            return False
+        except Exception as e:
+            print("Can't like in ", postUrl, "\n->", e)
 
-    def messageToUrl(self, url, text):
-        """Message a profile/fanpage (str) with text(str)"""
-
-        self.get(url)
-        name = self.title
+    def sharePost(self, postUrl):
+        """Comment a text(str) in a post(str)"""
         try:
-            mb = self.find_elements_by_class_name("bx")
-        except NoSuchElementException:
-            print("Can't message to ", name)
-            return False
-        mm = None
-        for m in mb:
-            if "messages" in m.get_attribute('href'):
-                mm = m.get_attribute('href')
-                break
-        self.get(mm)
-        b = self.find_element_by_name("body")
-        b.send_keys(text)
-        self.find_element_by_name("Send").click()
-        return True
+            self.get(postUrl)
+            post_type = self.getType()
+            if post_type == "video":
+                container = self.find_element_by_id("mobile_injected_video_feed_pagelet")
+                tb = container.find_element_by_xpath(vpostCommentContainerXPath)
+                tb.click()
 
-    def getGroups(self):
-        """
-        Return a list of url of the groups your account belong to"""
-        url = "https://m.facebook.com/groups/?seemore"
-        # g = {"name": ("url", 0)}
-        g = dict()
-        self.get(url)
-        br = self.find_elements_by_class_name("br")
-        for b in br:
-            try:
-                notis = int(b.text[-2:])
-                group_name = b.text[:-2]
-            except ValueError:
-                group_name = b.text
-                notis = 0
-            try:
-                link = b.find_element_by_tag_name("a").get_attribute('href')
-                g[group_name] = (mfacebookToBasic(link), notis)
-            except Exception as e:
-                print("Can't get group link")
-        return g
+            tb = self.find_element_by_xpath(postShareButtonXPath)
+            tb.click()
+            sh = self.find_element_by_name("view_post")
+            sh.click()
+            return True
+        except Exception as e:
+            print("Can't share ", postUrl, "\n->", e)
 
-    def getSuggestedGroups(self, sendrequest=False):
-        """
-        Return a list of suggested groups and optionally send a request to join"""
+    # def getGroupMembers(self, url, deep=3, start=0):
+    #     """Return a list of members of a group(url) as a list:Person iterat deep(int) times"""
+    #
+    #     seeMembersUrl = url + "?view=members&amp;refid=18"
+    #     groupId = url.split("groups/")[1]
+    #     step = 28
+    #     r = "https://mbasic.facebook.com/browse/group/members/?id=$GROUPID$&start=$n$"
+    #     rg = r.replace("$GROUPID$", groupId)
+    #     members = []
+    #     for d in range(start, start + deep):
+    #         url = rg.replace("$n$", str(d * 30))
+    #         self.get(url)
+    #         # print(self.current_url)
+    #         p = self.find_elements_by_class_name("p")  # BK cada profile
+    #         for b in p:
+    #             person = Person()
+    #             h3 = b.find_elements_by_tag_name("h3")
+    #             person.name = h3[0].text
+    #             person.profileLink = h3[0].find_element_by_tag_name(
+    #                 "a").get_attribute('href')
+    #             try:
+    #                 person.addLink = b.find_elements_by_tag_name(
+    #                     "a")[1].get_attribute('href')  # puede haber error
+    #             except Exception:
+    #                 # print("No Addlink")
+    #                 pass
+    #             members.append(person)
+    #             # more = self.find_element_by_id("m_more_item").find_element_by_tag_name("a").get_attribute('href')
+    #             # self.get(more)
+    #             # print(more)
+    #     # print(len(members))
+    #     return members
+    #
+    # def sendFriendRequest(self, url):
+    #     """Send a friend request to a profile(str)"""
+    #     self.get(url)
+    #     try:
+    #         bz = self.find_element_by_class_name("bz")
+    #         l = bz.get_attribute('href')
+    #         self.get(l)
+    #         return True
+    #     except Exception:
+    #         # print("Can't add friend")
+    #         return False
+    #
+    # def messageToUrl(self, url, text):
+    #     """Message a profile/fanpage (str) with text(str)"""
+    #
+    #     self.get(url)
+    #     name = self.title
+    #     try:
+    #         mb = self.find_elements_by_class_name("bx")
+    #     except NoSuchElementException:
+    #         print("Can't message to ", name)
+    #         return False
+    #     mm = None
+    #     for m in mb:
+    #         if "messages" in m.get_attribute('href'):
+    #             mm = m.get_attribute('href')
+    #             break
+    #     self.get(mm)
+    #     b = self.find_element_by_name("body")
+    #     b.send_keys(text)
+    #     self.find_element_by_name("Send").click()
+    #     return True
+    #
+    # def getGroups(self):
+    #     """
+    #     Return a list of url of the groups your account belong to"""
+    #     url = "https://m.facebook.com/groups/?seemore"
+    #     # g = {"name": ("url", 0)}
+    #     g = dict()
+    #     self.get(url)
+    #     br = self.find_elements_by_class_name("br")
+    #     for b in br:
+    #         try:
+    #             notis = int(b.text[-2:])
+    #             group_name = b.text[:-2]
+    #         except ValueError:
+    #             group_name = b.text
+    #             notis = 0
+    #         try:
+    #             link = b.find_element_by_tag_name("a").get_attribute('href')
+    #             g[group_name] = (mfacebookToBasic(link), notis)
+    #         except Exception as e:
+    #             print("Can't get group link")
+    #     return g
+    #
+    # def getSuggestedGroups(self, sendrequest=False):
+    #     """
+    #     Return a list of suggested groups and optionally send a request to join"""
+    #
+    #     url = "https://m.facebook.com/groups/"
+    #     g = dict()
+    #     self.get(url)
+    #     bq = self.find_elements_by_class_name("bq")[-1]
+    #     li = bq.find_elements_by_tag_name("li")
+    #     for l in li:
+    #         nombre = l.find_elements_by_tag_name(
+    #             "td")[0].find_elements_by_tag_name("a")[0].text
+    #         description = l.find_elements_by_tag_name(
+    #             "td")[0].find_elements_by_class_name("bx")[0].text
+    #         linkToGroup = l.find_elements_by_tag_name(
+    #             "td")[0].find_element_by_tag_name("a").get_attribute('href')
+    #         linkToRequest = l.find_elements_by_tag_name(
+    #             "td")[-1].find_element_by_tag_name("a").get_attribute('href')
+    #         g[nombre] = (description, linkToGroup, linkToRequest)
+    #     if sendrequest:
+    #         for r in g:
+    #             try:
+    #                 self.get(g[r][2])
+    #                 print("Request to group: ", r)
+    #             except Exception:
+    #                 print("Fail to send request to: ", r)
+    #     return g
+    #
+    # def newMessageToFriend(
+    #         self,
+    #         friendname,
+    #         message,
+    #         image1=None,
+    #         image2=None,
+    #         image3=None):
+    #     """Send message(str) to friend name (str), images doesn work in phantomjs"""
+    #
+    #     url = "https://mbasic.facebook.com/friends/selector/?return_uri=%2Fmessages%2Fcompose%2F&cancel_uri=https%3A%2F%2Fm.facebook.com%2Fmessages%2F&friends_key=ids&context=select_friend_timeline&refid=11"
+    #     self.get(url)
+    #     q = self.find_element_by_name("query")
+    #     q.send_keys(friendname)
+    #     q.send_keys(Keys.ENTER)
+    #     id = self.page_source.split(
+    #         "/messages/compose/?ids=")[1].split('"><span>')[0].split('"><span>')[0]
+    #     url = "https://mbasic.facebook.com/messages/compose/?ids=" + id
+    #     self.get(url)
+    #     t = self.find_element_by_name("body")
+    #     t.send_keys(message)
+    #     t.send_keys(Keys.ENTER)
+    #     f1 = self.find_element_by_name("file1")
+    #     f2 = self.find_element_by_name("file2")
+    #     f3 = self.find_element_by_name("file3")
+    #     if image1 is not None:
+    #         f1.send_keys(image1)
+    #     if image2 is not None:
+    #         f2.send_keys(image2)
+    #     if image3 is not None:
+    #         f3.send_keys(image3)
+    #     send = self.find_element_by_name("Send")
+    #     send.send_keys(Keys.ENTER)
+    #     return True
+    #
+    # def getPostInProfile(
+    #         self,
+    #         profileURL,
+    #         deep=100,
+    #         moreText="Mostrar",
+    #         sharedText=(
+    #                 "shared",
+    #                 "comparti",
+    #                 "compartio")):
+    #     """Return a list of Posts in a profile/fanpage , setup the "moreText" using your language, theres not elegant
+    #     way to handle that """
+    #     pList = list()
+    #     self.get(profileURL)
+    #     # DEEP1
+    #     n = 0
+    #     for d in range(deep):
+    #         try:
+    #             for i in (3, 4, 5, 6, 7):
+    #                 try:
+    #                     e = self.find_element_by_id("u_0_" + str(i))
+    #                     tU = str(e.text)
+    #                 except Exception:
+    #                     continue
+    #                 try:
+    #                     tspl = tU.split(self.title)[1].split("\n")[:-3]
+    #                 except IndexError:
+    #                     continue
+    #                 tFi = ""
+    #                 for k in tspl:
+    #                     tFi += k
+    #                 if sharedText[0] in tFi or sharedText[1] in tFi or sharedText[2] in tFi:
+    #                     continue
+    #                 if tFi not in pList:
+    #                     pList.append(tFi)
+    #                     n += 1
+    #                     print(n, "-\n", tFi)
+    #                 else:
+    #                     continue
+    #             # press more
+    #
+    #             al = self.find_element_by_partial_link_text(moreText)
+    #             link = al.get_attribute('href')
+    #             self.get(link)
+    #         except BaseException:
+    #             pass
+    #     return pList
 
-        url = "https://m.facebook.com/groups/"
-        g = dict()
-        self.get(url)
-        bq = self.find_elements_by_class_name("bq")[-1]
-        li = bq.find_elements_by_tag_name("li")
-        for l in li:
-            nombre = l.find_elements_by_tag_name(
-                "td")[0].find_elements_by_tag_name("a")[0].text
-            description = l.find_elements_by_tag_name(
-                "td")[0].find_elements_by_class_name("bx")[0].text
-            linkToGroup = l.find_elements_by_tag_name(
-                "td")[0].find_element_by_tag_name("a").get_attribute('href')
-            linkToRequest = l.find_elements_by_tag_name(
-                "td")[-1].find_element_by_tag_name("a").get_attribute('href')
-            g[nombre] = (description, linkToGroup, linkToRequest)
-        if sendrequest:
-            for r in g:
-                try:
-                    self.get(g[r][2])
-                    print("Request to group: ", r)
-                except Exception:
-                    print("Fail to send request to: ", r)
-        return g
-
-    def getPostInProfile(
-        self,
-        profileURL,
-        deep=100,
-        moreText="Mostrar",
-        sharedText=(
-            "shared",
-            "comparti",
-            "compartio")):
-        """Return a list of Posts in a profile/fanpage , setup the "moreText" using your language, theres not elegant way to handle that"""
-        pList = list()
-        self.get(profileURL)
-        # DEEP1
-        n = 0
-        for d in range(deep):
-            try:
-                for i in (3, 4, 5, 6, 7):
-                    try:
-                        e = self.find_element_by_id("u_0_" + str(i))
-                        tU = str(e.text)
-                    except Exception:
-                        continue
-                    try:
-                        tspl = tU.split(self.title)[1].split("\n")[:-3]
-                    except IndexError:
-                        continue
-                    tFi = ""
-                    for k in tspl:
-                        tFi += k
-                    if sharedText[0] in tFi or sharedText[1] in tFi or sharedText[2] in tFi:
-                        continue
-                    if tFi not in pList:
-                        pList.append(tFi)
-                        n += 1
-                        print(n, "-\n", tFi)
-                    else:
-                        continue
-                # press more
-
-                al = self.find_element_by_partial_link_text(moreText)
-                link = al.get_attribute('href')
-                self.get(link)
-            except BaseException:
-                pass
-        return pList
-    def getAlbums(self,profileURL):
-    	self.get(profileURL+"/photos/?refid=17")
-    	more=bot.find_element_by_class_name("cb")
-    	self.get(more.find_element_by_tag_name("a").get_attribute('href'))
-    	a=bot.find_elements_by_class_name("t")
-    	alb=dict()
-    	for aa in a:
-    		alb[aa.text]=aa.find_element_by_tag_name("a").get_attribute('href')
-    	#print(alb)
-    	return alb
-    def getPhotosFromAlbum(self,albumURL,direction=1, deep=20):# direction 1= next, -1= previus
-    	self.get(albumURL)
-    	first=self.find_element_by_id("thumbnail_area")
-    	self.get(first.find_element_by_tag_name("a").get_attribute('href'))
-    	imagesURL=list()
-    	tags=["bz","by","ca"]
-    	truenames=list()
-    	for n in range(deep):
-    		print(self.title," - photo...",n+1)
-    		try:
-    			for t in tags:
-    				imageurl=self.find_elements_by_class_name(t)[0].get_attribute('href')
-    				if imageurl != None:
-    					#print(imageurl)
-    					break
-    		except:
-    			print(self.current_url)
-    			return
-    		
-    		truename=imageurl.split("?")[0].split("/")[-1]
-    		if truename in truenames:
-    			print("Repeated...")
-    			break
-    		truenames.append(truename)
-
-    		imagesURL.append(imageurl)
-    		td=self.find_elements_by_tag_name("td")
-    		previusURL=td[0].find_element_by_tag_name("a").get_attribute('href')
-    		nextURL=td[1].find_element_by_tag_name("a").get_attribute('href')
-    		#print(nextURL)
-    		#print(previusURL)
-    		if direction==1:
-    			#print("Next")
-    			self.get(nextURL)
-    		elif direcction==-1:
-    			#print("Previous")
-    			self.get(previusURL)
-    		#print(n,"-   ",imageurl)
-    	return imagesURL
-
+        # def getAlbums(self, profileURL):
+        #     self.get(profileURL + "/photos/?refid=17")
+        #     more = bot.find_element_by_class_name("cb")
+        #     self.get(more.find_element_by_tag_name("a").get_attribute('href'))
+        #     a = bot.find_elements_by_class_name("t")
+        #     alb = dict()
+        #     for aa in a:
+        #         alb[aa.text] = aa.find_element_by_tag_name("a").get_attribute('href')
+        #     # print(alb)
+        #     return alb
+        #
+        # def getPhotosFromAlbum(self, albumURL, direction=1, deep=20):  # direction 1= next, -1= previus
+        #     self.get(albumURL)
+        #     first = self.find_element_by_id("thumbnail_area")
+        #     self.get(first.find_element_by_tag_name("a").get_attribute('href'))
+        #     imagesURL = list()
+        #     tags = ["bz", "by", "ca"]
+        #     truenames = list()
+        #     for n in range(deep):
+        #         print(self.title, " - photo...", n + 1)
+        #         try:
+        #             for t in tags:
+        #                 imageurl = self.find_elements_by_class_name(t)[0].get_attribute('href')
+        #                 if imageurl != None:
+        #                     # print(imageurl)
+        #                     break
+        #         except:
+        #             print(self.current_url)
+        #             return
+        #
+        #         truename = imageurl.split("?")[0].split("/")[-1]
+        #         if truename in truenames:
+        #             print("Repeated...")
+        #             break
+        #         truenames.append(truename)
+        #
+        #         imagesURL.append(imageurl)
+        #         td = self.find_elements_by_tag_name("td")
+        #         previusURL = td[0].find_element_by_tag_name("a").get_attribute('href')
+        #         nextURL = td[1].find_element_by_tag_name("a").get_attribute('href')
+        #         # print(nextURL)
+        #         # print(previusURL)
+        #         if direction == 1:
+        #             # print("Next")
+        #             self.get(nextURL)
+        #         elif direcction == -1:
+        #             # print("Previous")
+        #             self.get(previusURL)
+        #     # print(n,"-   ",imageurl)
+        #     return imagesURL

@@ -15,11 +15,19 @@ class StartPage(tk.Frame):
         label.pack(padx=20, pady=30)
 
         button = tk.Button(self, text="Post auto mass comment", command=lambda: controller.show_frame(pages_constant.MassComment))
-        button.pack(padx=20, pady=10)
+        button.pack(padx=20, pady=5)
 
-        button = tk.Button(self, text="Comment on Post",
-                           command=lambda: controller.show_frame(pages_constant.CommentPage))
-        button.pack(padx=20, pady=10)
+        button = tk.Button(self, text="Post on a page",
+                           command=lambda: controller.show_frame(pages_constant.PostPage))
+        button.pack(padx=20, pady=5)
+
+        button = tk.Button(self, text="Like on a post",
+                           command=lambda: controller.show_frame(pages_constant.MassLike))
+        button.pack(padx=20, pady=5)
+
+        button = tk.Button(self, text="Share post",
+                           command=lambda: controller.show_frame(pages_constant.MassShare))
+        button.pack(padx=20, pady=5)
 
         button = tk.Button(self, text="Quit", command=lambda: controller.close_window())
         button.pack(padx=20, pady=10)

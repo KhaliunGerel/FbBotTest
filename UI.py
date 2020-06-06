@@ -4,6 +4,10 @@ from tkinter import ttk
 from CommentPage import *
 from MassComment import *
 from StartPage import *
+from PostPage import *
+from MassLike import *
+from MassShare import *
+
 import pages_constant
 
 LARGE_FONT = ("Verdana", 12)
@@ -22,7 +26,7 @@ class App(tk.Tk):
 
         self.frames = {}
 
-        for F in (StartPage, CommentPage, MassComment):
+        for F in (StartPage, MassLike, MassComment, PostPage, MassShare):
             page_name = F.__name__
             frame = F(parent=container, controller=self)
 
