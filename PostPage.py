@@ -14,7 +14,8 @@ class PostPage(tk.Frame):
         label.pack(padx=20, pady=30)
 
         button_insert = tk.Button(self, text="Select file",
-                                  command=lambda: post_to_page())
+                                  command=lambda: print("Post Page"))
+        # command=lambda: post_to_page())
         button_insert.pack()
 
         button = tk.Button(self, text="Back to Home",

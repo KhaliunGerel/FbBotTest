@@ -14,7 +14,8 @@ class MassLike(tk.Frame):
         label.pack(padx=20, pady=30)
 
         button_insert = tk.Button(self, text="Select file",
-                                  command=lambda: like_on_post())
+                                  command=lambda: print("Mass Like"))
+        # command=lambda: like_on_post())
         button_insert.pack()
 
         button = tk.Button(self, text="Back to Home",

@@ -2,16 +2,20 @@
 from selenium import webdriver
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
 import time
 import os
 import json
 
 selfProfile = "https://mbasic.facebook.com/profile.php?fref=pb"
-vpostCommentContainerXPath = "//div[@class='_3-8w']/div[@class='_55wo _56bf _7g2t']/div[@class='_5sq4']/div[" \
-                             "@class='mfss fcg']/a "
+vpostCommentContainerXPath = "//div[@id='mobile_injected_video_feed_pagelet']/div/div/footer/div[2]/a[1]"
+postCommentSubmitXPath = "//input[@type='submit'][1]"
+
+ipostShareButtonXPath = "/html/body/div[1]/div/div[2]/div/div[1]/div/div/div[2]/div/table/tbody/tr/td[4]/a"
 postShareButtonXPath = "/html/body/div[1]/div/div[2]/div/div[1]/div[2]/div/div[1]/table/tbody/tr/td[4]/a"
 postLikeButtonXPath = "/html/body/div[1]/div/div[2]/div/div[1]/div[2]/div/div[1]/table/tbody/tr/td[1]/a"
+
 
 def mfacebookToBasic(url):
     """Reformat a url to load mbasic facebook instead of regular facebook, return the same string if
@@ -98,9 +102,17 @@ dcap["phantomjs.page.settings.userAgent"] = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/53 "
     "(KHTML, like Gecko) Chrome/15.0.87"
 )
+WINDOW_SIZE="1920,1080"
+options = Options()
+options.add_argument("--disable-infobars")
+options.add_argument("start-maximized")
+options.add_argument("--disable-extensions")
+options.add_argument("--disable-notifications")
+options.add_argument("--headless")
+options.add_argument("--window-size=%s" % WINDOW_SIZE)
 
 
-class FacebookBot(webdriver.PhantomJS):
+class FacebookBot(webdriver.Chrome):
     """Main class for browsing facebook"""
 
     def __init__(self):
@@ -115,11 +127,18 @@ class FacebookBot(webdriver.PhantomJS):
             path = pathToPhantomJs
             webdriver.PhantomJS.__init__(self, path, service_args=service_args)
         """
-        webdriver.PhantomJS.__init__(self, desired_capabilities=dcap)
+        # webdriver.PhantomJS.__init__(self, desired_capabilities=dcap)
+        # webdriver.PhantomJS.set_window_size(self, 1920, 1080)
+        webdriver.Chrome.__init__(self, executable_path="/usr/local/bin/chromedriver", options=options)
 
     def get(self, url):
         """The make the driver go to the url but reformat the url if is for facebook page"""
         super().get(mfacebookToBasic(url))
+        self.save_screenshot("Debug.png")
+
+    def getOriginal(self, url):
+        """The make the driver go to the url but reformat the url if is for facebook page"""
+        super().get(url)
         self.save_screenshot("Debug.png")
 
     def login(self, email, password):
@@ -162,7 +181,7 @@ class FacebookBot(webdriver.PhantomJS):
         # print(element)
 
     def closeDriver(self):
-        self.close()
+        self.quit()
 
     def postTextToURL(self, text, url):
         """Post text(str) to url (str), url can be a group, fan page or profile"""
@@ -272,6 +291,8 @@ class FacebookBot(webdriver.PhantomJS):
     def getType(self):
         if '/watch/' in self.current_url:
             return "video"
+        elif '/photos/' in self.current_url:
+            return "photo"
         else:
             return "post"
 
@@ -279,14 +300,14 @@ class FacebookBot(webdriver.PhantomJS):
         """Comment a text(str) in a post(str)"""
         try:
             self.get(postUrl)
-            post_type = self.getType()
-            if post_type == "video":
-                container = self.find_element_by_id("mobile_injected_video_feed_pagelet")
-                a = container.find_element_by_xpath(vpostCommentContainerXPath)
+            if self.getType() == "video":
+                a = self.find_element_by_xpath(vpostCommentContainerXPath)
                 a.click()
+
             tb = self.find_element_by_name("comment_text")
             tb.send_keys(text)
-            tb.send_keys(Keys.ENTER)
+            sb = self.find_element_by_xpath(postCommentSubmitXPath)
+            sb.click()
             return True
         except Exception as e:
             print("Can't comment in ", postUrl, "\n->", e)
@@ -313,17 +334,47 @@ class FacebookBot(webdriver.PhantomJS):
             self.get(postUrl)
             post_type = self.getType()
             if post_type == "video":
-                container = self.find_element_by_id("mobile_injected_video_feed_pagelet")
-                tb = container.find_element_by_xpath(vpostCommentContainerXPath)
+                tb = self.find_element_by_xpath(vpostCommentContainerXPath)
                 tb.click()
 
-            tb = self.find_element_by_xpath(postShareButtonXPath)
+            if post_type == "photo":
+                tb = self.find_element_by_xpath(ipostShareButtonXPath)
+            else:
+                tb = self.find_element_by_xpath(postShareButtonXPath)
             tb.click()
             sh = self.find_element_by_name("view_post")
             sh.click()
             return True
         except Exception as e:
             print("Can't share ", postUrl, "\n->", e)
+
+    def watchLive(self, liveUrl):
+        """Comment a text(str) in a post(str)"""
+        try:
+            self.getOriginal(liveUrl)
+            time.sleep(10)
+            el = self.find_element_by_id("u_1_0")
+            el.click()
+            # el.screenshot("LIVETEST10.png")
+            return True
+        except Exception as e:
+            print("Can't watch live in ", liveUrl, "\n->", e)
+            return False
+
+    def commentLive(self, liveUrl, text):
+        """Comment a text(str) in a post(str)"""
+        try:
+            self.getOriginal(liveUrl)
+            time.sleep(10)
+            comment = self.find_elements_by_class_name("_666h")
+            comment.pop().click()
+            textbox = self.find_element_by_class_name("notranslate")
+            textbox.send_keys(text)
+            textbox.send_keys(Keys.ENTER)
+            return True
+        except Exception as e:
+            print("Can't watch live in ", liveUrl, "\n->", e)
+            return False
 
     # def getGroupMembers(self, url, deep=3, start=0):
     #     """Return a list of members of a group(url) as a list:Person iterat deep(int) times"""
@@ -522,53 +573,53 @@ class FacebookBot(webdriver.PhantomJS):
     #             pass
     #     return pList
 
-        # def getAlbums(self, profileURL):
-        #     self.get(profileURL + "/photos/?refid=17")
-        #     more = bot.find_element_by_class_name("cb")
-        #     self.get(more.find_element_by_tag_name("a").get_attribute('href'))
-        #     a = bot.find_elements_by_class_name("t")
-        #     alb = dict()
-        #     for aa in a:
-        #         alb[aa.text] = aa.find_element_by_tag_name("a").get_attribute('href')
-        #     # print(alb)
-        #     return alb
-        #
-        # def getPhotosFromAlbum(self, albumURL, direction=1, deep=20):  # direction 1= next, -1= previus
-        #     self.get(albumURL)
-        #     first = self.find_element_by_id("thumbnail_area")
-        #     self.get(first.find_element_by_tag_name("a").get_attribute('href'))
-        #     imagesURL = list()
-        #     tags = ["bz", "by", "ca"]
-        #     truenames = list()
-        #     for n in range(deep):
-        #         print(self.title, " - photo...", n + 1)
-        #         try:
-        #             for t in tags:
-        #                 imageurl = self.find_elements_by_class_name(t)[0].get_attribute('href')
-        #                 if imageurl != None:
-        #                     # print(imageurl)
-        #                     break
-        #         except:
-        #             print(self.current_url)
-        #             return
-        #
-        #         truename = imageurl.split("?")[0].split("/")[-1]
-        #         if truename in truenames:
-        #             print("Repeated...")
-        #             break
-        #         truenames.append(truename)
-        #
-        #         imagesURL.append(imageurl)
-        #         td = self.find_elements_by_tag_name("td")
-        #         previusURL = td[0].find_element_by_tag_name("a").get_attribute('href')
-        #         nextURL = td[1].find_element_by_tag_name("a").get_attribute('href')
-        #         # print(nextURL)
-        #         # print(previusURL)
-        #         if direction == 1:
-        #             # print("Next")
-        #             self.get(nextURL)
-        #         elif direcction == -1:
-        #             # print("Previous")
-        #             self.get(previusURL)
-        #     # print(n,"-   ",imageurl)
-        #     return imagesURL
+    # def getAlbums(self, profileURL):
+    #     self.get(profileURL + "/photos/?refid=17")
+    #     more = bot.find_element_by_class_name("cb")
+    #     self.get(more.find_element_by_tag_name("a").get_attribute('href'))
+    #     a = bot.find_elements_by_class_name("t")
+    #     alb = dict()
+    #     for aa in a:
+    #         alb[aa.text] = aa.find_element_by_tag_name("a").get_attribute('href')
+    #     # print(alb)
+    #     return alb
+    #
+    # def getPhotosFromAlbum(self, albumURL, direction=1, deep=20):  # direction 1= next, -1= previus
+    #     self.get(albumURL)
+    #     first = self.find_element_by_id("thumbnail_area")
+    #     self.get(first.find_element_by_tag_name("a").get_attribute('href'))
+    #     imagesURL = list()
+    #     tags = ["bz", "by", "ca"]
+    #     truenames = list()
+    #     for n in range(deep):
+    #         print(self.title, " - photo...", n + 1)
+    #         try:
+    #             for t in tags:
+    #                 imageurl = self.find_elements_by_class_name(t)[0].get_attribute('href')
+    #                 if imageurl != None:
+    #                     # print(imageurl)
+    #                     break
+    #         except:
+    #             print(self.current_url)
+    #             return
+    #
+    #         truename = imageurl.split("?")[0].split("/")[-1]
+    #         if truename in truenames:
+    #             print("Repeated...")
+    #             break
+    #         truenames.append(truename)
+    #
+    #         imagesURL.append(imageurl)
+    #         td = self.find_elements_by_tag_name("td")
+    #         previusURL = td[0].find_element_by_tag_name("a").get_attribute('href')
+    #         nextURL = td[1].find_element_by_tag_name("a").get_attribute('href')
+    #         # print(nextURL)
+    #         # print(previusURL)
+    #         if direction == 1:
+    #             # print("Next")
+    #             self.get(nextURL)
+    #         elif direcction == -1:
+    #             # print("Previous")
+    #             self.get(previusURL)
+    #     # print(n,"-   ",imageurl)
+    #     return imagesURL

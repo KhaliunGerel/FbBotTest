@@ -7,6 +7,8 @@ from StartPage import *
 from PostPage import *
 from MassLike import *
 from MassShare import *
+from LiveComment import *
+from Main import *
 
 import pages_constant
 
@@ -26,7 +28,7 @@ class App(tk.Tk):
 
         self.frames = {}
 
-        for F in (StartPage, MassLike, MassComment, PostPage, MassShare):
+        for F in (Main, StartPage, MassLike, MassComment, PostPage, MassShare, LiveComment):
             page_name = F.__name__
             frame = F(parent=container, controller=self)
 
@@ -34,7 +36,7 @@ class App(tk.Tk):
 
             frame.grid(row=0, column=0, sticky="nsew")
 
-        self.show_frame(pages_constant.StartPage)
+        self.show_frame(pages_constant.Main)
 
     def show_frame(self, cont):
         frame = self.frames[cont]

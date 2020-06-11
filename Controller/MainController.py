@@ -7,8 +7,6 @@ import xlrd
 
 from Bot.FacebookWebBot import *
 
-bot = FacebookBot()
-
 
 # Code to add widgets will go here...
 
@@ -17,20 +15,24 @@ def helloCallBack():
 
 
 def commentOnSinglePost(email, password, post, comment):
+    bot = FacebookBot()
     bot.login(email, password)
     bot.commentInPost(post, comment)
     bot.logout()
+    bot.closeDriver()
 
 
 # Mass comment on page
 
 def import_cigar():
-    print("Comment threat start-->" + datetime.now().strftime("%H:%M:%S"))
     import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
                                                  filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    print("Comment threat start-->" + datetime.now().strftime("%H:%M:%S"))
     sheets = getSheets(import_filename)
     for sheet in sheets:
+        print("Sub threat start-->", sheet, datetime.now().strftime("%H:%M:%S"))
         comment_on_post(import_filename, sheet)
+        print("Sub threat end-->", sheet, datetime.now().strftime("%H:%M:%S"))
     print("Comment successfully!")
     print("Comment threat end-->", "1000 comment - " + datetime.now().strftime("%H:%M:%S"))
 
@@ -65,9 +67,9 @@ def comment_on_post(filename, sheet):
 # Mass post to page
 
 def post_to_page():
-    print("Post threat start-->" + datetime.now().strftime("%H:%M:%S"))
     import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
                                                  filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    print("Post threat start-->" + datetime.now().strftime("%H:%M:%S"))
     newBot = FacebookBot()
     cigar_file = pd.read_excel(import_filename, sheet_name="Sheet1")
 
@@ -95,9 +97,9 @@ def post_image_to_page():
 # Mass like on page
 
 def like_on_post():
-    print("Like threat start-->" + datetime.now().strftime("%H:%M:%S"))
     import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
                                                  filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    print("Like threat start-->" + datetime.now().strftime("%H:%M:%S"))
     sheets = getSheets(import_filename)
     for sheet in sheets:
         like_from_sheet(import_filename, sheet)
@@ -121,9 +123,9 @@ def like_from_sheet(filename, sheet):
 # Mass share
 
 def share_post():
-    print("Share threat start-->" + datetime.now().strftime("%H:%M:%S"))
     import_filename = filedialog.askopenfilename(initialdir="/", title="Select a file",
                                                  filetypes=(("excel files", "*.xlsx"), ("all files", "*.*")))
+    print("Share threat start-->" + datetime.now().strftime("%H:%M:%S"))
     sheets = getSheets(import_filename)
     for sheet in sheets:
         share_from_sheet(import_filename, sheet)

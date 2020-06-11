@@ -1,7 +1,7 @@
 import tkinter as tk
 import pages_constant
 
-from Controller.MainController import *
+from Controller.NewController import *
 
 LARGE_FONT = ("Verdana", 12)
 

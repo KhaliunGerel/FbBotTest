@@ -1,7 +1,7 @@
 import tkinter as tk
 import pages_constant
 
-from Controller.MainController import *
+from Controller.NewController import *
 
 LARGE_FONT = ("Verdana", 12)
 
@@ -16,6 +16,7 @@ class MassShare(tk.Frame):
 
         button_insert = tk.Button(self, text="Select file",
                                   command=lambda: share_post())
+        # command=lambda: share_post())
         button_insert.pack()
 
         button = tk.Button(self, text="Back to Home",
