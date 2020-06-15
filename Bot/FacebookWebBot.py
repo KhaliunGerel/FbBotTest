@@ -102,14 +102,17 @@ dcap["phantomjs.page.settings.userAgent"] = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/53 "
     "(KHTML, like Gecko) Chrome/15.0.87"
 )
-WINDOW_SIZE="1920,1080"
+WINDOW_SIZE = "1920,1080"
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/53 (KHTML, like Gecko) Chrome/15.0.87"
+
 options = Options()
 options.add_argument("--disable-infobars")
 options.add_argument("start-maximized")
 options.add_argument("--disable-extensions")
 options.add_argument("--disable-notifications")
-options.add_argument("--headless")
+# options.add_argument("--headless")
 options.add_argument("--window-size=%s" % WINDOW_SIZE)
+# options.add_argument("--user-agent=" + USER_AGENT)
 
 
 class FacebookBot(webdriver.Chrome):
@@ -127,9 +130,9 @@ class FacebookBot(webdriver.Chrome):
             path = pathToPhantomJs
             webdriver.PhantomJS.__init__(self, path, service_args=service_args)
         """
-        # webdriver.PhantomJS.__init__(self, desired_capabilities=dcap)
-        # webdriver.PhantomJS.set_window_size(self, 1920, 1080)
-        webdriver.Chrome.__init__(self, executable_path="/usr/local/bin/chromedriver", options=options)
+        webdriver.PhantomJS.__init__(self, desired_capabilities=dcap)
+        webdriver.PhantomJS.set_window_size(self, 1920, 1080)
+        # webdriver.Chrome.__init__(self, executable_path="/usr/local/bin/chromedriver", options=options)
 
     def get(self, url):
         """The make the driver go to the url but reformat the url if is for facebook page"""
@@ -306,8 +309,9 @@ class FacebookBot(webdriver.Chrome):
 
             tb = self.find_element_by_name("comment_text")
             tb.send_keys(text)
-            sb = self.find_element_by_xpath(postCommentSubmitXPath)
-            sb.click()
+            tb.send_keys(Keys.ENTER)
+            # sb = self.find_element_by_xpath(postCommentSubmitXPath)
+            # sb.click()
             return True
         except Exception as e:
             print("Can't comment in ", postUrl, "\n->", e)

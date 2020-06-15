@@ -62,7 +62,7 @@ def comment_on_post(filename, sheet):
         email = cigar_file['Email'][row]
         bot = find_bot(email)
         bot.browser.commentInPost(url, comment)
-        time.sleep(0.5)
+        # time.sleep(100)
 
 
 def find_bot(email):
@@ -128,6 +128,6 @@ def watch_live_from_excel(filename, sheet):
         email = cigar_file['Email'][row]
         text = cigar_file['Text'][row]
         bot = find_bot(email)
-        bot.browser.watchLive(url)
-        # bot.browser.commentLive(url, text)
+        # bot.browser.watchLive(url)
+        bot.browser.commentLive(url, text)
         time.sleep(0.5)
